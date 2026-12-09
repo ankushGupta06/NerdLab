@@ -1,15 +1,33 @@
 import { useState } from "react";
 import API from "../api/api";
-import { useNavigate } from "react-router-dom";
-import { Lock, Mail, ArrowRight, ShieldCheck, UserPlus, AlertCircle, CheckCircle2, User } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  Lock,
+  Mail,
+  ArrowRight,
+  AlertCircle,
+  CheckCircle2,
+  User,
+  Loader2,
+  Container,
+  Trophy,
+  FlaskConical,
+} from "lucide-react";
+import BrandMark from "../components/BrandMark";
+
+const perks = [
+  { icon: Container, color: "#22d3ee", title: "Sandboxed judge", text: "Python, C++ and Java run in isolated Docker containers." },
+  { icon: FlaskConical, color: "#a78bfa", title: "ML notebooks", text: "Train models and get scored on a hidden test set." },
+  { icon: Trophy, color: "#c8f23d", title: "Leaderboard", text: "Earn 10 / 30 / 50 points for Easy / Medium / Hard." },
+];
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [username, setUsername] = useState(""); // ✅ added
+  const [username, setUsername] = useState("");
   const [isSignup, setIsSignup] = useState(false);
   const [loading, setLoading] = useState(false);
-  
+
   const [notification, setNotification] = useState({ message: "", type: "" });
 
   const navigate = useNavigate();
@@ -22,24 +40,24 @@ export default function Login() {
   const handleAuth = async (e) => {
     e.preventDefault();
     setLoading(true);
-    
+
     try {
       const endpoint = isSignup ? "/auth/signup" : "/auth/login";
-      const res = await API.post(endpoint, { 
-        email, 
+      const res = await API.post(endpoint, {
+        email,
         password,
-        ...(isSignup && { username }), // ✅ only send on signup
+        ...(isSignup && { username }), // only send on signup
       });
 
       if (!isSignup) {
         localStorage.setItem("token", res.data.token);
-        localStorage.setItem("username", res.data.username); // ✅ save username
+        localStorage.setItem("username", res.data.username);
         navigate("/questions");
       } else {
         showToast("Account created successfully! Please login.", "success");
         setIsSignup(false);
         setPassword("");
-        setUsername(""); // ✅ clear username on signup success
+        setUsername("");
       }
     } catch (err) {
       const errorMsg = err?.response?.data?.error || "Authentication failed";
@@ -49,133 +67,162 @@ export default function Login() {
     }
   };
 
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-[#0f172a] px-4 relative overflow-hidden">
-      
-      {/* Animated Background Glows */}
-      <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-indigo-500/10 rounded-full blur-[120px] animate-pulse"></div>
-      <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-500/10 rounded-full blur-[120px] animate-pulse"></div>
+  const toggleMode = () => {
+    setIsSignup(!isSignup);
+    setNotification({ message: "", type: "" });
+    setUsername("");
+  };
 
-      {/* Toast Notification */}
+  return (
+    <div className="nl-auth">
+      {/* Toast */}
       {notification.message && (
-        <div className={`fixed top-6 right-6 z-50 flex items-center gap-3 px-5 py-3 rounded-xl border shadow-2xl animate-in slide-in-from-right duration-300 ${
-          notification.type === 'error' 
-          ? "bg-slate-900 border-rose-500/50 text-rose-400" 
-          : "bg-slate-900 border-emerald-500/50 text-emerald-400"
-        }`}>
-          {notification.type === 'error' ? <AlertCircle size={20} /> : <CheckCircle2 size={20} />}
-          <span className="font-medium text-sm">{notification.message}</span>
+        <div className={`nl-toast ${notification.type === "error" ? "err" : "ok"}`} role="status">
+          {notification.type === "error" ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
+          {notification.message}
         </div>
       )}
 
-      <div className="max-w-md w-full space-y-8 bg-[#1e293b]/80 backdrop-blur-xl p-10 rounded-3xl border border-slate-800 shadow-2xl relative z-10">
-        
-        {/* Header */}
-        <div className="text-center">
-          <div className="mx-auto h-14 w-14 bg-gradient-to-tr from-indigo-600 to-violet-600 rounded-2xl flex items-center justify-center shadow-xl shadow-indigo-500/20 mb-6 rotate-3">
-            <ShieldCheck className="text-white" size={32} />
-          </div>
-          <h2 className="text-3xl font-extrabold text-white tracking-tight">
-            {isSignup ? "Join NerdLab" : "Welcome Back"}
-          </h2>
-          <p className="mt-2 text-sm text-slate-400">
-            {isSignup ? "Create your account to start solving" : "Login to continue your coding journey"}
-          </p>
+      {/* Left: brand panel */}
+      <aside className="nl-auth-art">
+        <div className="nl-ambient" style={{ position: "absolute" }} aria-hidden>
+          <div className="grid" />
+          <div className="glow g1" />
+          <div className="glow g2" />
         </div>
 
-        <form className="mt-8 space-y-5" onSubmit={handleAuth}>
-          <div className="space-y-4">
+        <Link to="/" className="nl-brand">
+          <BrandMark size={34} />
+          NerdLab
+        </Link>
 
-            {/* Username Field - only on signup */}
+        <div className="my-auto py-16 max-w-xl">
+          <div className="nl-eyebrow"><b>●</b>{isSignup ? "Join the lab" : "Welcome back"}</div>
+          <h1 className="nl-display mt-5" style={{ fontSize: "clamp(44px, 4.6vw, 64px)", fontWeight: 700, lineHeight: 0.98 }}>
+            Write it. Run it.
+            <br />
+            <span className="nl-grad-text">Rank it.</span>
+          </h1>
+          <p className="nl-muted mt-6 text-lg leading-relaxed max-w-md">
+            Practice data structures, algorithms and machine learning — judged in a real sandbox.
+          </p>
+
+          <div className="mt-10 grid gap-3">
+            {perks.map(({ icon: Icon, color, title, text }) => (
+              <div key={title} className="nl-card flex items-center gap-4 p-4">
+                <span
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                  style={{ background: `${color}1f`, color }}
+                >
+                  <Icon size={19} />
+                </span>
+                <div>
+                  <div className="font-semibold nl-text">{title}</div>
+                  <div className="text-sm nl-muted">{text}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <p className="nl-mono text-xs nl-dim">$ docker run --rm --network none nerdlab/you</p>
+      </aside>
+
+      {/* Right: form */}
+      <main className="nl-auth-form">
+        <div className="nl-ambient lg:hidden" style={{ position: "absolute" }} aria-hidden>
+          <div className="glow g1" />
+          <div className="glow g2" />
+        </div>
+
+        <div className="w-full max-w-md nl-fade-in" key={isSignup ? "signup" : "login"}>
+          <Link to="/" className="nl-brand lg:hidden mb-10">
+            <BrandMark size={32} />
+            NerdLab
+          </Link>
+
+          <h2 className="nl-display text-4xl font-bold nl-text">
+            {isSignup ? "Create your account" : "Log in to NerdLab"}
+          </h2>
+          <p className="nl-muted mt-3">
+            {isSignup ? "Start solving in less than a minute." : "Pick up right where you left off."}
+          </p>
+
+          <form className="mt-9 space-y-5" onSubmit={handleAuth}>
             {isSignup && (
-              <div className="group">
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 ml-1">
-                  Username
-                </label>
-                <div className="relative">
-                  <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-400 transition-colors" size={18} />
+              <div>
+                <label className="nl-label block mb-2" htmlFor="username">Username</label>
+                <div className="nl-field">
+                  <User size={18} />
                   <input
+                    id="username"
                     type="text"
                     required={isSignup}
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    className="block w-full pl-12 pr-4 py-3.5 bg-slate-900/50 border border-slate-700 rounded-2xl text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all outline-none"
+                    className="nl-input"
                     placeholder="codenerd123"
+                    autoComplete="username"
                   />
                 </div>
               </div>
             )}
 
-            {/* Email Field */}
-            <div className="group">
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 ml-1">
-                Email Address
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-400 transition-colors" size={18} />
+            <div>
+              <label className="nl-label block mb-2" htmlFor="email">Email</label>
+              <div className="nl-field">
+                <Mail size={18} />
                 <input
+                  id="email"
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="block w-full pl-12 pr-4 py-3.5 bg-slate-900/50 border border-slate-700 rounded-2xl text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all outline-none"
-                  placeholder="codenerd@lab.com"
+                  className="nl-input"
+                  placeholder="you@example.com"
+                  autoComplete="email"
                 />
               </div>
             </div>
 
-            {/* Password Field */}
-            <div className="group">
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2 ml-1">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-indigo-400 transition-colors" size={18} />
+            <div>
+              <label className="nl-label block mb-2" htmlFor="password">Password</label>
+              <div className="nl-field">
+                <Lock size={18} />
                 <input
+                  id="password"
                   type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="block w-full pl-12 pr-4 py-3.5 bg-slate-900/50 border border-slate-700 rounded-2xl text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all outline-none"
+                  className="nl-input"
                   placeholder="••••••••"
+                  autoComplete={isSignup ? "new-password" : "current-password"}
                 />
               </div>
             </div>
 
+            <button type="submit" disabled={loading} className="nl-btn nl-btn-primary nl-btn-block" style={{ height: 52 }}>
+              {loading ? (
+                <>
+                  <Loader2 size={18} className="nl-spin" /> Processing…
+                </>
+              ) : (
+                <>
+                  {isSignup ? "Create account" : "Log in"} <ArrowRight size={18} />
+                </>
+              )}
+            </button>
+          </form>
+
+          <div className="mt-8 pt-6 text-center text-sm nl-muted" style={{ borderTop: "1px solid var(--nl-line)" }}>
+            {isSignup ? "Already have an account?" : "New to NerdLab?"}{" "}
+            <button onClick={toggleMode} className="font-semibold" style={{ color: "var(--nl-lime)" }}>
+              {isSignup ? "Log in" : "Create an account"}
+            </button>
           </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full flex items-center justify-center gap-2 py-4 px-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-2xl transition-all shadow-lg shadow-indigo-500/25 active:scale-[0.98] disabled:opacity-70"
-          >
-            {loading ? "Processing..." : (
-              <>
-                {isSignup ? "Create Account" : "Sign In"} 
-                <ArrowRight size={18} />
-              </>
-            )}
-          </button>
-        </form>
-
-        {/* Toggle Signup/Login */}
-        <div className="pt-6 border-t border-slate-800 text-center">
-          <button 
-            onClick={() => {
-              setIsSignup(!isSignup);
-              setNotification({ message: "", type: "" });
-              setUsername(""); // ✅ clear username when toggling
-            }}
-            className="text-sm font-medium text-slate-400 hover:text-white transition-colors inline-flex items-center gap-2"
-          >
-            {isSignup ? (
-              <><ShieldCheck size={16} /> Already have an account? <span className="text-indigo-400 font-bold">Login</span></>
-            ) : (
-              <><UserPlus size={16} /> Need an account? <span className="text-indigo-400 font-bold">Sign up</span></>
-            )}
-          </button>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

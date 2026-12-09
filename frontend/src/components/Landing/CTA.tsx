@@ -1,26 +1,32 @@
 import { useNavigate } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import { Reveal } from "./ui";
 
 export default function CTA() {
   const navigate = useNavigate();
-
   return (
-    <section className="py-28">
-      <div className="max-w-4xl mx-auto text-center px-6">
-        <h2 className="text-5xl font-bold">
-          Ready to Level Up?
-        </h2>
-
-        <p className="mt-6 text-slate-400">
-          Join thousands of developers improving their coding skills every day.
-        </p>
-
-        <button
-          onClick={() => navigate("/register")}
-          className="mt-10 bg-indigo-600 hover:bg-indigo-500 px-8 py-4 rounded-xl font-semibold"
-        >
-          Start Coding
-        </button>
-      </div>
+    <section className="lp-container" style={{ paddingBottom: 110 }}>
+      <Reveal>
+        <div className="lp-cta">
+          <div className="lp-cta-grid" />
+          <div className="lp-cta-orb" />
+          <div className="lp-cta-inner">
+            <div>
+              <div className="k">Your first problem is waiting</div>
+              <h2>Step into the lab.</h2>
+              <p>Make an account in seconds and submit your first solution today.</p>
+            </div>
+            <div className="lp-cta-btns">
+              <button className="lp-btn lp-btn-dark" onClick={() => navigate("/login")}>
+                Create free account <ArrowRight size={18} />
+              </button>
+              <button className="lp-btn lp-btn-outline-dark" onClick={() => navigate("/questions")}>
+                Browse problems
+              </button>
+            </div>
+          </div>
+        </div>
+      </Reveal>
     </section>
   );
 }
