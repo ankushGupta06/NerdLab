@@ -1,106 +1,175 @@
 import { useEffect, useState } from "react";
 import API from "../api/api";
 import { useNavigate } from "react-router-dom";
-import { LogOut, Code2, ChevronRight, Search, LayoutGrid } from "lucide-react";
+import { ArrowRight, Search, LayoutGrid, Code2, BrainCircuit, NotebookPen } from "lucide-react";
+
+const TABS = [
+  { key: "DSA", label: "DSA", icon: Code2 },
+  { key: "ML", label: "Machine Learning", icon: BrainCircuit },
+];
+
+const spotlight = (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
+  e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
+};
 
 export default function Questions() {
   const [questions, setQuestions] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [tab, setTab] = useState("DSA");
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetchQuestions();
-  }, []);
+    fetchQuestions(tab);
+  }, [tab]);
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    navigate("/");
-  };
-
-  const fetchQuestions = async () => {
+  const fetchQuestions = async (type) => {
     try {
-      const res = await API.get("/questions");
+      setLoading(true);
+      const res = await API.get("/questions", { params: { type } });
       setQuestions(res.data.questions || []);
     } catch (error) {
       console.error("Error fetching questions:", error);
+      setQuestions([]);
+    } finally {
+      setLoading(false);
     }
   };
 
-  // Helper for difficulty colors
-  const getDifficultyStyles = (diff) => {
+  const openQuestion = (q) =>
+    navigate(q.type === "ML" ? `/ml/questions/${q.id}` : `/questions/${q.id}`);
+
+  const diffClass = (diff) => {
     const d = diff?.toLowerCase();
-    if (d === 'easy') return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
-    if (d === 'hard') return "bg-rose-500/10 text-rose-400 border-rose-500/20";
-    return "bg-amber-500/10 text-amber-400 border-amber-500/20"; // Medium
+    if (d === "easy") return "easy";
+    if (d === "hard") return "hard";
+    return "medium";
   };
 
+  const visible = questions.filter((q) =>
+    q.title.toLowerCase().includes(searchTerm.toLowerCase()),
+  );
+
+  const counts = visible.reduce(
+    (acc, q) => {
+      const d = diffClass(q.difficulty);
+      acc[d] += 1;
+      return acc;
+    },
+    { easy: 0, medium: 0, hard: 0 },
+  );
+
   return (
-    <div className="min-h-screen bg-[#0f172a] text-slate-300 flex flex-col">
-
-      <main className="max-w-6xl mx-auto w-full p-6 md:p-10">
-        {/* Header & Search */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
-          <div>
-            <h2 className="text-3xl font-extrabold text-white mb-2">Challenge Lab</h2>
-            <p className="text-slate-500">Solve problems and level up your coding skills.</p>
-          </div>
-
-          <div className="relative w-full md:w-80">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
-            <input 
-              type="text" 
-              placeholder="Search by title..." 
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-slate-900 border border-slate-700 rounded-xl py-2.5 pl-10 pr-4 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all text-slate-200"
-            />
-          </div>
+    <div className="mx-auto w-full max-w-6xl px-5 py-10 md:px-8 md:py-14">
+      {/* Header */}
+      <div className="nl-fade-in flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <div>
+          <div className="nl-eyebrow"><b>●</b>Problem set</div>
+          <h1 className="nl-h1 mt-4">
+            Challenge <span className="nl-grad-text">Lab</span>
+          </h1>
+          <p className="nl-muted mt-3 max-w-lg">
+            Pick a problem, write your solution, and let the sandbox judge it.
+          </p>
         </div>
 
-        {/* Questions Grid/List */}
-        <div className="grid gap-4">
-          {questions.length === 0 ? (
-            <div className="text-center py-20 border-2 border-dashed border-slate-800 rounded-3xl">
-              <LayoutGrid size={48} className="mx-auto text-slate-700 mb-4" />
-              <p className="text-slate-500">No questions found in the lab.</p>
-            </div>
-          ) : (
-            questions
-              .filter(q => q.title.toLowerCase().includes(searchTerm.toLowerCase()))
-              .map((q) => (
-              <div
-                key={q.id}
-                onClick={() => navigate(`/questions/${q.id}`)}
-                className="group bg-[#1e293b] border border-slate-800 p-5 rounded-2xl hover:border-indigo-500/50 hover:bg-[#243147] cursor-pointer transition-all duration-300 shadow-sm flex items-center justify-between"
+        <div className="nl-field w-full md:w-80">
+          <Search size={17} />
+          <input
+            type="text"
+            placeholder="Search by title…"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="nl-input"
+          />
+        </div>
+      </div>
+
+      {/* Tabs + counts */}
+      <div className="nl-fade-in mt-9 mb-6 flex flex-wrap items-center justify-between gap-4" style={{ animationDelay: "80ms" }}>
+        <div className="nl-tabs" role="tablist">
+          {TABS.map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.key}
+                role="tab"
+                aria-selected={tab === t.key}
+                onClick={() => setTab(t.key)}
+                className={`nl-tab ${tab === t.key ? "is-active" : ""}`}
               >
-                <div className="flex-1 pr-4">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h3 className="text-lg font-bold text-slate-100 group-hover:text-indigo-400 transition-colors">
-                      {q.title}
-                    </h3>
-                    <span className={`text-[10px] uppercase tracking-widest font-bold px-2 py-0.5 rounded border ${getDifficultyStyles(q.difficulty || 'Medium')}`}>
-                      {q.difficulty || 'Medium'}
-                    </span>
-                  </div>
-                  <p className="text-slate-400 text-sm line-clamp-1">
-                    {q.description}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-6">
-                  <div className="hidden sm:block text-right">
-                    <span className="block text-[10px] text-slate-500 uppercase font-bold tracking-tighter">Success Rate</span>
-                    <span className="text-sm font-mono text-slate-300">82.4%</span>
-                  </div>
-                  <div className="bg-slate-800 p-2 rounded-xl group-hover:bg-indigo-600 transition-colors">
-                    <ChevronRight size={20} className="text-slate-500 group-hover:text-white" />
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
+                <Icon size={16} />
+                {t.label}
+              </button>
+            );
+          })}
         </div>
-      </main>
+
+        {!loading && visible.length > 0 && (
+          <div className="flex items-center gap-2">
+            <span className="nl-badge">{visible.length} problems</span>
+            {counts.easy > 0 && <span className="nl-badge easy">{counts.easy} easy</span>}
+            {counts.medium > 0 && <span className="nl-badge medium">{counts.medium} medium</span>}
+            {counts.hard > 0 && <span className="nl-badge hard">{counts.hard} hard</span>}
+          </div>
+        )}
+      </div>
+
+      {/* List */}
+      <div className="grid gap-3">
+        {loading ? (
+          [...Array(5)].map((_, i) => <div key={i} className="nl-skeleton h-[84px]" />)
+        ) : visible.length === 0 ? (
+          <div className="nl-empty">
+            <LayoutGrid size={40} />
+            <p>No questions found in the lab.</p>
+          </div>
+        ) : (
+          visible.map((q, i) => (
+            <div
+              key={q.id}
+              onClick={() => openQuestion(q)}
+              onMouseMove={spotlight}
+              className="nl-card nl-card-hover nl-spot nl-fade-in group flex items-center gap-5 px-5 py-4"
+              style={{
+                animationDelay: `${Math.min(i, 10) * 40}ms`,
+                "--spot": q.type === "ML" ? "rgba(167,139,250,.12)" : "rgba(34,211,238,.10)",
+              }}
+            >
+              <span className="nl-mono hidden w-8 shrink-0 text-sm nl-dim sm:block">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h3 className="truncate text-[17px] font-semibold nl-text">{q.title}</h3>
+                  <span className={`nl-badge ${diffClass(q.difficulty || "Medium")}`}>
+                    {q.difficulty || "Medium"}
+                  </span>
+                  {q.type === "ML" && (
+                    <span className="nl-badge violet">
+                      <NotebookPen size={11} /> Notebook
+                    </span>
+                  )}
+                  {q.topic && q.topic !== "General" && (
+                    <span className="nl-badge hidden sm:inline-flex">{q.topic}</span>
+                  )}
+                </div>
+                <p className="mt-1.5 line-clamp-1 text-sm nl-muted">{q.description}</p>
+              </div>
+
+              <span
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-all duration-300 group-hover:translate-x-1"
+                style={{ border: "1px solid var(--nl-line-strong)", color: "var(--nl-lime)" }}
+              >
+                <ArrowRight size={18} />
+              </span>
+            </div>
+          ))
+        )}
+      </div>
     </div>
   );
 }

@@ -5,12 +5,17 @@ import API from "../api/api";
 import {
   ChevronLeft,
   Play,
+  Send,
   Terminal,
   BookOpen,
-  Code,
   CheckCircle2,
   XCircle,
+  Loader2,
+  EyeOff,
 } from "lucide-react";
+import { NERDLAB_THEME, defineNerdlabTheme } from "../lib/monacoTheme";
+
+const DIFF_CLASS = { Easy: "easy", Medium: "medium", Hard: "hard" };
 
 const fallbackTemplates = {
   python: `# Write your Python code here\nprint("Hello NerdLab")`,
@@ -127,133 +132,104 @@ export default function QuestionDetail() {
 
   if (!question) {
     return (
-      <div className="h-screen flex items-center justify-center bg-slate-900 text-white font-mono animate-pulse">
-        Loading NerdLab workspace...
+      <div className="flex h-full flex-col items-center justify-center gap-4">
+        {error ? (
+          <>
+            <XCircle size={36} style={{ color: "var(--nl-err)" }} />
+            <p style={{ color: "#fda4af" }}>{error}</p>
+            <button onClick={() => navigate("/questions")} className="nl-btn nl-btn-ghost nl-btn-sm">
+              <ChevronLeft size={15} /> Back to problems
+            </button>
+          </>
+        ) : (
+          <>
+            <Loader2 size={28} className="nl-spin" style={{ color: "var(--nl-lime)" }} />
+            <p className="nl-mono text-sm nl-muted">{isLoadingQuestion ? "Loading NerdLab workspace…" : "Preparing…"}</p>
+          </>
+        )}
       </div>
     );
   }
 
+  const allPassed = testResults && testResults.passed === testResults.total;
+
   return (
-    <div className="h-screen flex flex-col bg-[#0f172a] text-slate-300">
-      {/* Top Navigation Bar */}
-      <header className="h-12 border-b border-slate-800 flex items-center justify-between px-4 bg-[#1e293b]">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => navigate("/questions")}
-            className="p-1.5 hover:bg-slate-700 rounded-md transition-colors"
-          >
-            <ChevronLeft size={20} />
+    <div className="flex h-full flex-col">
+      {/* Workspace toolbar */}
+      <header
+        className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"
+        style={{ borderBottom: "1px solid var(--nl-line)", background: "rgba(13,15,20,.6)" }}
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <button onClick={() => navigate("/questions")} className="nl-icon-btn" title="All problems">
+            <ChevronLeft size={18} />
           </button>
-          <div className="h-4 w-px bg-slate-700 mx-1"></div>
-          <h1 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
-            <Code size={16} className="text-indigo-400" />
-            {question.title}
-          </h1>
+          <span className="h-5 w-px" style={{ background: "var(--nl-line-strong)" }} />
+          <h1 className="nl-display truncate text-[15px] font-semibold nl-text">{question.title}</h1>
+          <span className={`nl-badge hidden sm:inline-flex ${DIFF_CLASS[question.difficulty] || "medium"}`}>
+            {question.difficulty}
+          </span>
         </div>
 
-        <div className="flex items-center gap-3">
-          <select
-            value={language}
-            onChange={(e) => setLanguage(e.target.value)}
-            className="bg-slate-800 border border-slate-700 text-xs px-3 py-1.5 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
-          >
+        <div className="flex items-center gap-2">
+          <select value={language} onChange={(e) => setLanguage(e.target.value)} className="nl-select" aria-label="Language">
             <option value="python">Python 3</option>
             <option value="cpp">C++ 17</option>
             <option value="java">Java 17</option>
           </select>
 
-          <button
-            onClick={runCode}
-            disabled={isRunning}
-            className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-700 text-white px-4 py-1.5 rounded-md text-sm font-bold transition-all shadow-lg shadow-indigo-500/20"
-          >
-            {isRunning ? (
-              "Running..."
-            ) : (
-              <>
-                <Play size={14} fill="currentColor" /> Run
-              </>
-            )}
+          <button onClick={runCode} disabled={isRunning} className="nl-btn nl-btn-ghost nl-btn-sm">
+            {isRunning ? <Loader2 size={14} className="nl-spin" /> : <Play size={14} fill="currentColor" />}
+            Run
           </button>
-          <button
-            onClick={submitCode}
-            disabled={isRunning}
-            className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 text-white px-4 py-1.5 rounded-md text-sm font-bold transition-all shadow-lg shadow-emerald-500/20"
-          >
-            Submit
+          <button onClick={submitCode} disabled={isRunning} className="nl-btn nl-btn-primary nl-btn-sm">
+            <Send size={14} /> Submit
           </button>
         </div>
       </header>
 
-      {/* Main Workspace */}
-      <main className="flex-1 flex overflow-hidden">
-        {/* Left Panel - Description */}
-        <div className="w-[40%] flex flex-col border-r border-slate-800 bg-[#0f172a]">
-          <div className="flex items-center gap-2 px-6 py-3 border-b border-slate-800 text-xs font-bold uppercase tracking-wider text-slate-500">
+      {/* Main workspace */}
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 lg:flex-row lg:overflow-hidden">
+        {/* Left: description */}
+        <section className="nl-card-solid flex min-h-[320px] flex-col overflow-hidden lg:min-h-0 lg:w-[42%]">
+          <div className="nl-section-head" style={{ padding: "11px 18px" }}>
             <BookOpen size={14} /> Description
           </div>
 
-          <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
-            {/* Title */}
-            <h2 className="text-2xl font-bold text-white mb-4">
-              {question.title}
-            </h2>
+          <div className="nl-scroll flex-1 overflow-y-auto p-6 md:p-7">
+            <h2 className="nl-display text-2xl font-bold nl-text">{question.title}</h2>
 
-            {/* Tags */}
-            <div className="flex gap-2 mb-6">
-              <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded text-xs font-semibold uppercase">
-                {question.difficulty}
-              </span>
-              <span className="bg-slate-800 text-slate-400 px-2 py-0.5 rounded text-xs border border-slate-700">
-                Topic: {question.topic}
-              </span>
+            <div className="mt-3 mb-6 flex flex-wrap gap-2">
+              <span className={`nl-badge ${DIFF_CLASS[question.difficulty] || "medium"}`}>{question.difficulty}</span>
+              <span className="nl-badge cyan">{question.topic}</span>
             </div>
 
-            {/* Description */}
-            <div className="mb-8">
-              <p className="text-slate-400 leading-relaxed text-sm lg:text-base whitespace-pre-wrap">
-                {question.description}
-              </p>
-            </div>
+            <p className="whitespace-pre-wrap text-[15px] leading-relaxed" style={{ color: "#c3c7d1" }}>
+              {question.description}
+            </p>
 
-            {/* Examples Section */}
             {question.examples && question.examples.length > 0 && (
-              <div className="space-y-6">
-                <h3 className="text-lg font-semibold text-white border-b border-slate-800 pb-2">
-                  Examples
-                </h3>
+              <div className="mt-8 space-y-4">
+                <h3 className="nl-label">Examples</h3>
 
                 {question.examples.map((ex, index) => (
-                  <div
-                    key={ex.id}
-                    className="bg-slate-900 border border-slate-800 rounded-lg p-4"
-                  >
-                    <p className="text-sm font-semibold text-slate-300 mb-2">
-                      Example {index + 1}
-                    </p>
+                  <div key={ex.id} className="nl-inset p-4">
+                    <p className="mb-3 text-sm font-semibold nl-text">Example {index + 1}</p>
 
                     <div className="mb-3">
-                      <p className="text-xs text-slate-500 mb-1">Input:</p>
-                      <pre className="bg-slate-950 p-2 rounded text-emerald-400 text-sm overflow-x-auto">
-                        {ex.input}
-                      </pre>
+                      <p className="nl-label mb-1.5" style={{ fontSize: 10 }}>Input</p>
+                      <pre className="nl-pre" style={{ color: "#bef264" }}>{ex.input}</pre>
                     </div>
 
                     <div className="mb-3">
-                      <p className="text-xs text-slate-500 mb-1">Output:</p>
-                      <pre className="bg-slate-950 p-2 rounded text-blue-400 text-sm overflow-x-auto">
-                        {ex.output}
-                      </pre>
+                      <p className="nl-label mb-1.5" style={{ fontSize: 10 }}>Output</p>
+                      <pre className="nl-pre" style={{ color: "#7dd3fc" }}>{ex.output}</pre>
                     </div>
 
                     {ex.explanation && (
                       <div>
-                        <p className="text-xs text-slate-500 mb-1">
-                          Explanation:
-                        </p>
-                        <p className="text-slate-400 text-sm">
-                          {ex.explanation}
-                        </p>
+                        <p className="nl-label mb-1.5" style={{ fontSize: 10 }}>Explanation</p>
+                        <p className="text-sm nl-muted">{ex.explanation}</p>
                       </div>
                     )}
                   </div>
@@ -261,196 +237,171 @@ export default function QuestionDetail() {
               </div>
             )}
           </div>
-        </div>
+        </section>
 
-        {/* Right Panel - Editor + Output */}
-        <div className="w-[60%] flex flex-col bg-[#1e293b]">
-          <div className="flex-1 relative border-b border-slate-800">
-            <Editor
-              height="100%"
-              language={language === "cpp" ? "cpp" : language}
-              theme="vs-dark"
-              value={code}
-              onChange={(value) => setCode(value || "")}
-              options={{
-                fontSize: 15,
-                fontFamily: "Fira Code, monospace",
-                minimap: { enabled: false },
-                scrollBeyondLastLine: false,
-                automaticLayout: true,
-                padding: { top: 20 },
-                lineNumbers: "on",
-                cursorSmoothCaretAnimation: "on",
-              }}
-            />
+        {/* Right: editor + console */}
+        <section className="flex min-h-[560px] flex-col gap-3 lg:min-h-0 lg:flex-1">
+          <div className="nl-card-solid relative flex min-h-[300px] flex-1 flex-col overflow-hidden">
+            <div
+              className="flex items-center justify-between px-4 py-2"
+              style={{ borderBottom: "1px solid var(--nl-line)" }}
+            >
+              <span className="nl-mono text-xs nl-text">
+                {language === "java" ? "Main.java" : language === "cpp" ? "main.cpp" : "main.py"}
+              </span>
+              <span className="nl-mono text-[11px] nl-dim">sandboxed · no network</span>
+            </div>
+            <div className="min-h-0 flex-1">
+              <Editor
+                height="100%"
+                language={language === "cpp" ? "cpp" : language}
+                theme={NERDLAB_THEME}
+                beforeMount={defineNerdlabTheme}
+                value={code}
+                onChange={(value) => setCode(value || "")}
+                options={{
+                  fontSize: 14.5,
+                  fontFamily: "'JetBrains Mono', Fira Code, monospace",
+                  fontLigatures: true,
+                  minimap: { enabled: false },
+                  scrollBeyondLastLine: false,
+                  automaticLayout: true,
+                  padding: { top: 16 },
+                  lineNumbers: "on",
+                  cursorSmoothCaretAnimation: "on",
+                  renderLineHighlight: "all",
+                }}
+              />
+            </div>
           </div>
 
-          {/* Output Console */}
-          {/* Output Console */}
-          <div className="h-1/3 bg-[#020617] flex flex-col overflow-hidden">
-            {/* Header */}
-            <div className="flex items-center justify-between px-4 py-2 border-b border-slate-800 bg-[#0f172a]">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                <Terminal size={14} /> Result
+          {/* Console */}
+          <div className="nl-card-solid relative flex h-[38%] min-h-[220px] flex-col overflow-hidden" style={{ background: "var(--nl-sunken)" }}>
+            {isRunning && (
+              <div className="absolute left-0 right-0 top-0 h-[2px] overflow-hidden">
+                <div className="h-full w-1/3 nl-scanbar" />
+              </div>
+            )}
+            <div className="flex items-center justify-between px-4 py-2.5" style={{ borderBottom: "1px solid var(--nl-line)" }}>
+              <div className="nl-label flex items-center gap-2" style={{ color: "var(--nl-muted)" }}>
+                <Terminal size={14} style={{ color: "var(--nl-lime)" }} /> Result
               </div>
 
               {testResults && (
-                <div
-                  className={`flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold border ${
-                    testResults.passed === testResults.total
-                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                      : "bg-rose-500/10 text-rose-400 border-rose-500/20"
-                  }`}
-                >
-                  {testResults.passed === testResults.total ? (
-                    <CheckCircle2 size={12} />
-                  ) : (
-                    <XCircle size={12} />
-                  )}
-
+                <span className={`nl-badge ${allPassed ? "ok" : "err"}`}>
+                  {allPassed ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
                   {testResults.verdict
                     ? `${testResults.verdict} (${testResults.passed}/${testResults.total})`
                     : `Passed: ${testResults.passed} / ${testResults.total}`}
-                </div>
+                </span>
               )}
             </div>
 
-            {/* Body */}
-            <div className="flex-1 overflow-y-auto p-4 custom-scrollbar font-mono">
-              {/* Loading State */}
+            <div className="nl-scroll flex-1 overflow-y-auto p-4 nl-mono">
+              {/* Loading */}
               {isRunning && (
-                <div className="flex flex-col items-center justify-center h-full gap-3 text-indigo-400 text-sm">
-                  <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-                  Judging test cases...
+                <div className="flex h-full flex-col items-center justify-center gap-3 text-sm" style={{ color: "var(--nl-lime)" }}>
+                  <Loader2 size={26} className="nl-spin" />
+                  Judging test cases in the sandbox…
                 </div>
               )}
 
-              {/* Error State */}
+              {/* Error */}
               {!isRunning && error && (
-                <div className="bg-rose-500/10 border border-rose-500/20 p-4 rounded-xl">
-                  <div className="text-rose-400 font-bold text-xs uppercase mb-1 tracking-widest">
-                    Runtime Error
-                  </div>
-                  <pre className="text-rose-300 text-sm whitespace-pre-wrap bg-black/20 p-3 rounded-lg mt-2">
-                    {error}
-                  </pre>
+                <div className="rounded-xl p-4" style={{ background: "rgba(251,113,133,.08)", border: "1px solid rgba(251,113,133,.25)" }}>
+                  <div className="nl-label" style={{ color: "var(--nl-err)" }}>Runtime error</div>
+                  <pre className="nl-pre mt-2" style={{ color: "#fda4af" }}>{error}</pre>
                 </div>
               )}
 
-              {/* Run Mode — Show Test Case Details */}
-              {!isRunning &&
-                testResults &&
-                testResults.results &&
-                testResults.results.length > 0 && (
-                  <div className="space-y-3">
-                    {testResults.results.map((test, idx) => (
-                      <div
-                        key={idx}
-                        className="bg-slate-900/40 border border-slate-800 rounded-xl overflow-hidden transition-all hover:border-slate-700"
-                      >
-                        {/* Case Header */}
-                        <div className="flex items-center justify-between px-4 py-2.5 bg-slate-800/20">
-                          <div className="flex items-center gap-3">
-                            {test.passed ? (
-                              <CheckCircle2
-                                size={16}
-                                className="text-emerald-500"
-                              />
-                            ) : (
-                              <XCircle size={16} className="text-rose-500" />
-                            )}
-                            <span
-                              className={`text-sm font-bold tracking-tight ${
-                                test.passed
-                                  ? "text-emerald-400"
-                                  : "text-rose-400"
-                              }`}
-                            >
-                              Case {idx + 1}
-                            </span>
-                          </div>
-
-                          {test.hidden && (
-                            <span className="text-[10px] font-bold text-slate-500 bg-slate-800 px-2 py-0.5 rounded border border-slate-700 uppercase">
-                              Hidden
-                            </span>
+              {/* Run mode: per-case details */}
+              {!isRunning && testResults && testResults.results && testResults.results.length > 0 && (
+                <div className="space-y-3">
+                  {testResults.results.map((test, idx) => (
+                    <div key={idx} className="nl-inset nl-fade-in overflow-hidden" style={{ animationDelay: `${idx * 70}ms` }}>
+                      <div className="flex items-center justify-between px-4 py-2.5" style={{ background: "rgba(255,255,255,.02)" }}>
+                        <div className="flex items-center gap-2.5">
+                          {test.passed ? (
+                            <CheckCircle2 size={16} style={{ color: "var(--nl-ok)" }} />
+                          ) : (
+                            <XCircle size={16} style={{ color: "var(--nl-err)" }} />
                           )}
+                          <span className="text-sm font-semibold" style={{ color: test.passed ? "var(--nl-ok)" : "var(--nl-err)" }}>
+                            Case {idx + 1}
+                          </span>
                         </div>
-
-                        {/* Visible Test Case Details */}
-                        {!test.hidden ? (
-                          <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-[12px]">
-                            <div>
-                              <div className="text-[10px] uppercase text-slate-500 font-bold mb-1">
-                                Input
-                              </div>
-                              <div className="bg-black/40 p-2 rounded border border-slate-800 text-slate-300 whitespace-pre-wrap">
-                                {test.input || "n/a"}
-                              </div>
-                            </div>
-
-                            <div>
-                              <div className="text-[10px] uppercase text-slate-500 font-bold mb-1">
-                                Expected
-                              </div>
-                              <div className="bg-black/40 p-2 rounded border border-slate-800 text-slate-300 whitespace-pre-wrap">
-                                {test.expected}
-                              </div>
-                            </div>
-
-                            <div>
-                              <div className="text-[10px] uppercase text-slate-500 font-bold mb-1">
-                                Actual
-                              </div>
-                              <div
-                                className={`bg-black/40 p-2 rounded border border-slate-800 whitespace-pre-wrap ${
-                                  test.passed
-                                    ? "text-emerald-400"
-                                    : "text-rose-400 font-bold"
-                                }`}
-                              >
-                                {test.output}
-                              </div>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="px-4 py-3 text-[11px] text-slate-500 italic bg-slate-900/20">
-                            Inputs/Outputs hidden to prevent hard-coding.
-                          </div>
+                        {test.hidden && (
+                          <span className="nl-badge"><EyeOff size={11} /> Hidden</span>
                         )}
                       </div>
-                    ))}
-                  </div>
-                )}
 
-              {/* Submit Mode — No Test Case Details */}
-              {!isRunning &&
-                testResults &&
-                (!testResults.results || testResults.results.length === 0) && (
-                  <div className="h-full flex flex-col items-center justify-center text-slate-500 text-sm">
-                    {testResults.passed === testResults.total ? (
-                      <div className="text-emerald-400 text-lg font-bold">
-                        🎉 Accepted! All test cases passed.
-                      </div>
-                    ) : (
-                      <div className="text-rose-400 text-lg font-bold">
-                        ❌ Wrong Answer.
-                      </div>
-                    )}
-                  </div>
-                )}
+                      {!test.hidden ? (
+                        <div className="grid grid-cols-1 gap-3 p-4 text-[12.5px] md:grid-cols-3">
+                          <div>
+                            <div className="nl-label mb-1.5" style={{ fontSize: 10 }}>Input</div>
+                            <pre className="nl-pre">{test.input || "n/a"}</pre>
+                          </div>
+                          <div>
+                            <div className="nl-label mb-1.5" style={{ fontSize: 10 }}>Expected</div>
+                            <pre className="nl-pre">{test.expected}</pre>
+                          </div>
+                          <div>
+                            <div className="nl-label mb-1.5" style={{ fontSize: 10 }}>Actual</div>
+                            <pre
+                              className="nl-pre"
+                              style={{
+                                color: test.passed ? "#86efac" : "#fda4af",
+                                borderColor: test.passed ? "rgba(74,222,128,.25)" : "rgba(251,113,133,.3)",
+                              }}
+                            >
+                              {test.output}
+                            </pre>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="px-4 py-3 text-xs italic nl-dim">
+                          Inputs/outputs hidden to prevent hard-coding.
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
 
-              {/* Default Empty State */}
+              {/* Submit mode: verdict only */}
+              {!isRunning && testResults && (!testResults.results || testResults.results.length === 0) && (
+                <div className="flex h-full flex-col items-center justify-center gap-2 text-center nl-fade-in">
+                  {allPassed ? (
+                    <>
+                      <CheckCircle2 size={34} style={{ color: "var(--nl-lime)" }} />
+                      <div className="nl-display text-3xl font-bold nl-grad-text">Accepted</div>
+                      <div className="text-sm nl-muted">All test cases passed — your profile has been updated.</div>
+                    </>
+                  ) : (
+                    <>
+                      <XCircle size={34} style={{ color: "var(--nl-err)" }} />
+                      <div className="nl-display text-3xl font-bold" style={{ color: "var(--nl-err)" }}>Wrong Answer</div>
+                      <div className="text-sm nl-muted">
+                        {testResults.passed} of {testResults.total} test cases passed.
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Empty */}
               {!isRunning && !testResults && !error && (
-                <div className="h-full flex flex-col items-center justify-center text-slate-600 italic text-sm">
-                  <Terminal size={32} className="mb-2 opacity-10" />
-                  Run your code to evaluate against test cases.
+                <div className="flex h-full flex-col items-center justify-center gap-2 text-sm nl-dim">
+                  <Terminal size={28} style={{ opacity: 0.35 }} />
+                  <span>
+                    Hit <span className="nl-text">Run</span> to test the examples, or <span style={{ color: "var(--nl-lime)" }}>Submit</span> to be judged.
+                  </span>
                 </div>
               )}
             </div>
           </div>
-        </div>
-      </main>
+        </section>
+      </div>
     </div>
   );
 }
