@@ -5,7 +5,7 @@
 /* Ensure the app takes up the full screen and has a consistent base */
 :root {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background-color: #0f172a; /* Match the dark theme of the coding platform */
+  background-color: #06070a; /* NerdLab theme background */
   color: #f8fafc;
 }
 
@@ -27,7 +27,7 @@ body {
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {

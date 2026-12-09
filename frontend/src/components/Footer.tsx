@@ -1,16 +1,35 @@
+import { Link } from "react-router-dom";
+import { Logo } from "./Landing/ui";
+
+const links = [
+  { label: "Problems", to: "/questions" },
+  { label: "Leaderboard", to: "/leaderboard" },
+  { label: "Log in", to: "/login" },
+];
+
 export default function Footer() {
   return (
-    <footer className="border-t border-slate-800 py-10 mt-16">
-      <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center text-slate-400">
-        <p>© 2026 NerdLab. All rights reserved.</p>
-
-        <div className="flex gap-6 mt-4 md:mt-0">
-          <a href="#">About</a>
-          <a href="#">Contact</a>
-          <a href="#">Privacy</a>
-          <a href="#">GitHub</a>
+    <footer className="lp-footer">
+      <div className="lp-container">
+        <div className="lp-footer-top">
+          <div>
+            <Link to="/" className="lp-brand">
+              <Logo size={30} />
+              NerdLab
+            </Link>
+            <p>A practice lab for algorithms and machine learning. Built with React, Express, Prisma, PostgreSQL and Docker.</p>
+          </div>
+          <nav>
+            {links.map((l) => (
+              <Link key={l.to} to={l.to}>{l.label}</Link>
+            ))}
+          </nav>
         </div>
       </div>
+      <div className="lp-footer-bottom">
+        <div className="lp-container">© {new Date().getFullYear()} NerdLab</div>
+      </div>
+      <div className="lp-wordmark" aria-hidden>NerdLab</div>
     </footer>
   );
 }

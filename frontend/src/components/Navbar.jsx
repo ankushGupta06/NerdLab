@@ -1,5 +1,11 @@
-import { useNavigate, useLocation } from "react-router-dom";
-import { Code2, User, LogOut } from "lucide-react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { LogOut, ListChecks, Trophy, ArrowRight } from "lucide-react";
+import BrandMark from "./BrandMark";
+
+const links = [
+  { to: "/questions", label: "Problems", icon: ListChecks, match: ["/questions", "/ml"] },
+  { to: "/leaderboard", label: "Leaderboard", icon: Trophy, match: ["/leaderboard"] },
+];
 
 export default function Navbar() {
   const navigate = useNavigate();
@@ -9,7 +15,7 @@ export default function Navbar() {
   const username = localStorage.getItem("username");
   const isLoggedIn = !!token;
 
-  const isActive = (path) => location.pathname.startsWith(path);
+  const isActive = (paths) => paths.some((p) => location.pathname.startsWith(p));
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -18,87 +24,51 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="h-16 border-b border-slate-800 bg-[#1e293b]/50 backdrop-blur-md sticky top-0 z-50 px-6 flex items-center justify-between">
-      {/* Logo */}
-      <div
-        className="flex items-center gap-2 cursor-pointer"
-        onClick={() => navigate("/questions")}
-      >
-        <div className="bg-indigo-600 p-1.5 rounded-lg">
-          <Code2 className="text-white" size={20} />
-        </div>
-        <span className="text-xl font-bold text-white tracking-tight">
+    <nav className="nl-nav">
+      <div className="flex items-center gap-6">
+        <Link to="/" className="nl-brand" title="NerdLab home">
+          <BrandMark />
           NerdLab
-        </span>
+        </Link>
+
+        <div className="nl-nav-links">
+          {links.map(({ to, label, icon: Icon, match }) => (
+            <Link key={to} to={to} className={`nl-nav-link ${isActive(match) ? "is-active" : ""}`}>
+              <Icon size={15} />
+              {label}
+            </Link>
+          ))}
+        </div>
       </div>
 
-      {/* Navigation */}
-      <div className="flex items-center gap-6">
-        <div className="hidden md:flex items-center gap-4 text-sm font-medium text-slate-400">
-          {/* Problems */}
-          <button
-            onClick={() => navigate("/questions")}
-            className={`${
-              isActive("/questions")
-                ? "text-indigo-400 border-b-2 border-indigo-400"
-                : "hover:text-white"
-            } pb-5 pt-5 px-1 transition-colors`}
-          >
-            Problems
-          </button>
-
-          {/* Leaderboard */}
-          <button
-            onClick={() => navigate("/leaderboard")}
-            className={`${
-              isActive("/leaderboard")
-                ? "text-indigo-400 border-b-2 border-indigo-400"
-                : "hover:text-white"
-            } pb-5 pt-5 px-1 transition-colors`}
-          >
-            Leaderboard
-          </button>
-
-          {/* Contests placeholder */}
-          <button className="hover:text-white transition-colors pb-5 pt-5 px-1">
-            Contests
-          </button>
+      <div className="flex items-center gap-2">
+        {/* compact links for small screens */}
+        <div className="flex md:hidden items-center">
+          {links.map(({ to, label, icon: Icon, match }) => (
+            <Link key={to} to={to} title={label} className={`nl-icon-btn ${isActive(match) ? "nl-text" : ""}`}>
+              <Icon size={17} />
+            </Link>
+          ))}
         </div>
 
         {isLoggedIn ? (
           <>
-            {/* Profile Button */}
-            <button
-              onClick={() => navigate(`/profile/${username}`)}
-              className="flex items-center gap-2 text-sm font-semibold text-indigo-400 hover:bg-indigo-400/10 px-3 py-1.5 rounded-lg transition-all border border-transparent hover:border-indigo-400/20"
-            >
-              <User size={16} />
+            <button onClick={() => navigate(`/profile/${username}`)} className="nl-user" title="Your profile">
+              <span className="nl-avatar">{(username || "?")[0].toUpperCase()}</span>
               <span className="hidden sm:inline">{username}</span>
             </button>
-
-            {/* Logout Button */}
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-2 text-sm font-semibold text-slate-400 hover:text-rose-400 hover:bg-rose-400/10 px-3 py-1.5 rounded-lg transition-all border border-transparent hover:border-rose-400/20"
-            >
+            <button onClick={handleLogout} className="nl-icon-btn danger" title="Log out">
               <LogOut size={16} />
-              <span className="hidden sm:inline">Logout</span>
+              <span className="hidden sm:inline text-sm">Log out</span>
             </button>
           </>
         ) : (
           <>
-            <button
-              onClick={() => navigate("/login")}
-              className="text-slate-300 hover:text-white transition-colors"
-            >
-              Login
+            <button onClick={() => navigate("/login")} className="nl-btn nl-btn-ghost nl-btn-sm hidden sm:inline-flex">
+              Log in
             </button>
-
-            <button
-              onClick={() => navigate("/login")}
-              className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg transition-colors"
-            >
-              Get Started
+            <button onClick={() => navigate("/login")} className="nl-btn nl-btn-primary nl-btn-sm">
+              Get started <ArrowRight size={15} />
             </button>
           </>
         )}
