@@ -1,22 +1,25 @@
-import LandingNavbar from "../../components/Navbar";
+import "../../components/Landing/landing.css";
+import LandingNavbar from "../../components/Landing/LandingNavbar";
 import Hero from "../../components/Landing/Hero";
-import Stats from "../../components/Landing/Stats";
-import Features from "../../components/Landing/Features";
-import Categories from "../../components/Landing/Categories";
-import HowItWorks from "../../components/Landing/HowItWorks";
+import SpecStrip from "../../components/Landing/SpecStrip";
+import Tracks from "../../components/Landing/Tracks";
+import Judge from "../../components/Landing/Judge";
+import Ranking from "../../components/Landing/Ranking";
 import CTA from "../../components/Landing/CTA";
 import Footer from "../../components/Footer";
 
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
+    <div className="lp">
       <LandingNavbar />
-      <Hero />
-      <Stats />
-      <Features />
-      <Categories />
-      <HowItWorks />
-      <CTA />
+      <main>
+        <Hero />
+        <SpecStrip />
+        <Tracks />
+        <Judge />
+        <Ranking />
+        <CTA />
+      </main>
       <Footer />
     </div>
   );
