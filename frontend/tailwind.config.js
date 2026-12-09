@@ -2,7 +2,7 @@
 export default {
   content: [
     "./index.html",
-    "./src/**/*.{js,jsx}", // This ensures .js and .jsx files are scanned
+    "./src/**/*.{js,jsx,ts,tsx}",
   ],
   theme: {
     extend: {},
